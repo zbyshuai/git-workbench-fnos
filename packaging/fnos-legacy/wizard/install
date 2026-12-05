@@ -1,0 +1,13 @@
+[
+  {
+    "stepTitle": "设置 Git Workbench",
+    "items": [
+      {
+        "type": "text",
+        "field": "wizard_gitworkbench_repo_root",
+        "label": "现有仓库目录（可选）",
+        "helpText": "例如 /vol1/项目。留空可使用 gitworkbench 共享目录。"
+      }
+    ]
+  }
+]

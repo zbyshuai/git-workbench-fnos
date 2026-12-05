@@ -1,0 +1,16 @@
+[
+  {
+    "stepTitle": "授权 Git Workbench 浏览器",
+    "items": [
+      {
+        "type": "text",
+        "field": "wizard_gitworkbench_browser_code",
+        "label": "浏览器授权码",
+        "helpText": "粘贴 Git Workbench 显示的授权码。每次批准只授权这个浏览器，并替换上一次的浏览器授权。",
+        "rules": [
+          { "required": true, "message": "请输入应用页面显示的授权码" }
+        ]
+      }
+    ]
+  }
+]

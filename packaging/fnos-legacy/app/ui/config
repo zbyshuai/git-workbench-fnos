@@ -1,0 +1,12 @@
+{
+  ".url": {
+    "gitworkbench.Application": {
+      "title": "Git Workbench",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "url": "/cgi/ThirdParty/gitworkbench/index.cgi/",
+      "allUsers": false,
+      "control": { "accessPerm": "readonly" }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+
+mkdir -p "${TRIM_PKGVAR:?}"
+log_file="${TRIM_TEMP_LOGFILE:-${TRIM_PKGVAR}/config.log}"
+"${TRIM_APPDEST:?}/git-workbench" -configure-legacy \
+    -legacy-config "${TRIM_PKGVAR}/legacy.json" \
+    -approve-browser "${wizard_gitworkbench_browser_code:-}" 2>"$log_file"

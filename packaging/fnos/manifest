@@ -1,0 +1,13 @@
+appname=gitworkbench
+version=0.2.1
+display_name=Git Workbench
+desc=在飞牛上查看 Git 改动、切换分支、创建提交和浏览历史。
+platform=x86
+source=thirdparty
+maintainer=Git Workbench
+os_min_version=1.1.3100
+ctl_stop=true
+checkport=false
+disable_authorization_path=false
+desktop_uidir=ui
+desktop_applaunchname=gitworkbench.Application

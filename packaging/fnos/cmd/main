@@ -1,0 +1,72 @@
+#!/bin/sh
+set -eu
+
+APP="${TRIM_APPDEST:?}/git-workbench"
+APP_GIT="${TRIM_APPDEST}/git-runtime/bin/git"
+SOCKET="${TRIM_APPDEST}/app.sock"
+PID_FILE="${TRIM_PKGVAR:?}/app.pid"
+LOG_FILE="${TRIM_PKGVAR}/app.log"
+LEGACY_MODE="${TRIM_APPDEST}/legacy-mode"
+if [ -f "$LEGACY_MODE" ]; then SOCKET="${TRIM_PKGVAR}/cgi.sock"; fi
+
+running() {
+    [ -s "$PID_FILE" ] || return 1
+    read -r pid < "$PID_FILE" || return 1
+    case "$pid" in ''|*[!0-9]*) return 1 ;; esac
+    [ "$(readlink "/proc/$pid/exe" 2>/dev/null)" = "$(readlink -f "$APP")" ]
+}
+
+ready() {
+    running && [ -S "$SOCKET" ]
+}
+
+case "${1:-}" in
+start)
+    if ready; then exit 0; fi
+    mkdir -p "${TRIM_PKGVAR}/home"
+    export HOME="${TRIM_PKGVAR}/home"
+    export PATH="${TRIM_APPDEST}/git-runtime/bin:/usr/bin:/bin:$PATH"
+    if [ ! -x "$APP_GIT" ]; then APP_GIT="$(command -v git)"; fi
+    if ! "$APP_GIT" --version >> "$LOG_FILE" 2>&1; then
+        if ! APP_GIT="$(PATH=/usr/bin:/bin command -v git)"; then
+            printf '%s\n' '无法启动随包 Git，系统路径也没有可用的 Git。' >> "$LOG_FILE"
+            exit 1
+        fi
+        export PATH="/usr/bin:/bin:$PATH"
+    fi
+    if [ -f "$LEGACY_MODE" ]; then
+        umask 077
+        set -- -socket "$SOCKET" -prefix /cgi/ThirdParty/gitworkbench/index.cgi -legacy-config "${TRIM_PKGVAR}/legacy.json"
+    else
+        set -- -socket "$SOCKET" -prefix /app/gitworkbench
+    fi
+    "$APP" -git "$APP_GIT" "$@" >> "$LOG_FILE" 2>&1 </dev/null &
+    pid=$!
+    printf '%s\n' "$pid" > "$PID_FILE"
+    for attempt in 1 2 3 4 5; do
+        kill -0 "$pid" 2>/dev/null || break
+        if ready; then exit 0; fi
+        sleep 1
+    done
+    kill -TERM "$pid" 2>/dev/null || true
+    rm -f "$PID_FILE"
+    exit 1
+    ;;
+stop)
+    if running; then
+        kill -TERM "$pid"
+        for attempt in 1 2 3 4 5; do
+            if ! running; then break; fi
+            sleep 1
+        done
+        if running; then kill -KILL "$pid"; fi
+    fi
+    rm -f "$PID_FILE"
+    if [ -S "$SOCKET" ]; then rm -f "$SOCKET"; fi
+    ;;
+status)
+    if ready; then exit 0; fi
+    exit 3
+    ;;
+*) exit 1 ;;
+esac

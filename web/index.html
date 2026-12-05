@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="app-prefix" content="__APP_PREFIX__">
+  <title>Git Workbench</title>
+  <link rel="stylesheet" href="__APP_PREFIX__/app.css">
+  <script defer src="__APP_PREFIX__/app.js"></script>
+</head>
+<body>
+  <div class="workbench" id="workbench">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>Git Workbench</span></div>
+      <button class="repo-button" id="open-repo" type="button" title="打开本地仓库">
+        <span class="repo-icon" aria-hidden="true">⌑</span>
+        <span class="top-label"><small>当前仓库</small><strong id="repo-name">打开仓库</strong></span>
+        <span class="down" aria-hidden="true">⌄</span>
+      </button>
+      <div class="branch-group">
+        <span class="branch-icon" aria-hidden="true">⑂</span>
+        <label class="top-label"><small>本地分支</small><select id="branch" aria-label="本地分支" disabled><option>选择分支</option></select></label>
+        <button class="new-branch" type="button" aria-label="新建分支" disabled title="新建分支将在后续版本开放">+</button>
+      </div>
+      <div class="remote" aria-label="远程操作">
+        <button type="button" disabled title="远程操作将在后续版本开放">Fetch</button>
+        <button type="button" disabled title="远程操作将在后续版本开放">Pull</button>
+        <button id="remote-setup" class="remote-action" type="button" disabled>发布仓库</button>
+        <button id="remote-push" class="remote-action" type="button" disabled hidden>推送</button>
+      </div>
+      <button class="toolbar-action" id="refresh" type="button" disabled aria-label="刷新仓库" title="刷新仓库">↻</button>
+    </header>
+    <div class="notice" id="notice" role="status" hidden></div>
+
+    <main class="layout">
+      <aside class="sidebar" aria-label="仓库操作">
+        <nav class="tabs" role="tablist" aria-label="仓库视图">
+          <button type="button" id="changes-tab" role="tab" aria-selected="true" aria-controls="sidebar-panel">改动 <span id="change-count" hidden></span></button>
+          <button type="button" id="history-tab" role="tab" aria-selected="false" aria-controls="sidebar-panel">提交历史</button>
+        </nav>
+        <div class="sidebar-panel" id="sidebar-panel" role="tabpanel" aria-labelledby="changes-tab">
+          <div class="list-heading" id="list-heading">
+            <label><input type="checkbox" id="select-all" disabled> <span id="selection-label">要提交的文件</span></label>
+          </div>
+          <div class="items" id="items" aria-label="改动文件"></div>
+          <button id="more-history" class="more" type="button" hidden>加载更早的提交</button>
+          <form class="commit-form" id="commit-form">
+            <div class="form-title">创建提交</div>
+            <input id="summary" maxlength="200" placeholder="提交标题" aria-label="提交标题" required disabled>
+            <textarea id="description" rows="2" maxlength="5000" placeholder="提交说明（选填）" aria-label="提交说明" disabled></textarea>
+            <details id="identity">
+              <summary>指定提交者（选填）</summary>
+              <div class="identity-fields">
+                <input id="author-name" maxlength="120" placeholder="姓名" aria-label="提交者姓名" disabled>
+                <input id="author-email" maxlength="180" type="email" placeholder="邮箱" aria-label="提交者邮箱" disabled>
+              </div>
+            </details>
+            <button class="primary" type="submit" id="commit" disabled>提交</button>
+          </form>
+        </div>
+      </aside>
+
+      <section class="details-panel" aria-label="详情">
+        <div class="file-header">
+          <div><h1 id="detail-title">工作区</h1><p id="detail-caption">打开一个现有 Git 仓库</p><p id="revision-body" class="revision-body" hidden></p></div>
+          <span class="file-type" id="file-type" hidden>文本 diff</span>
+        </div>
+        <div class="review-area" id="review-area">
+          <aside class="revision-files" id="revision-files" aria-labelledby="revision-file-count" hidden>
+            <h2 id="revision-file-count">提交中的文件</h2>
+            <ul id="revision-file-list" aria-label="提交中的文件"></ul>
+          </aside>
+          <div class="diff-panel">
+            <div id="revision-path" class="revision-path" hidden></div>
+            <div class="preview" id="preview" aria-label="Diff">
+              <div class="empty"><div class="empty-icon" aria-hidden="true">⌘</div><h2>打开本地仓库</h2><p>查看文件改动、切换分支或浏览提交历史。</p><button class="primary" type="button" id="empty-open">打开仓库</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="statusbar"><span><i id="status-indicator"></i><span id="status-text">未打开仓库</span></span><span class="status-path" id="status-path"></span></footer>
+  </div>
+
+  <main class="browser-access" id="browser-access" hidden>
+    <section class="access-card" aria-labelledby="access-title">
+      <div class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></div>
+      <h1 id="access-title">授权此浏览器</h1>
+      <p id="access-status" role="status">正在检查飞牛访问权限…</p>
+      <div id="access-instructions" hidden>
+        <label for="browser-code">浏览器授权码</label>
+        <div class="code-row">
+          <input id="browser-code" readonly spellcheck="false">
+          <button class="secondary" id="copy-code" type="button">复制</button>
+        </div>
+        <p>到飞牛「应用中心 → 已安装 → Git Workbench → 设置」，粘贴授权码并保存，再回到这里。</p>
+      </div>
+      <button id="check-access" class="primary" type="button">检查授权</button>
+    </section>
+  </main>
+
+  <dialog id="remote-dialog" aria-labelledby="remote-title">
+    <form id="remote-form">
+      <h2 id="remote-title">发布仓库</h2>
+      <fieldset class="remote-choices" id="remote-choices">
+        <legend>远程仓库</legend>
+        <label><input type="radio" name="remote-mode" value="publish" checked> 创建 GitHub 仓库</label>
+        <label><input type="radio" name="remote-mode" value="connect"> 连接已有仓库</label>
+      </fieldset>
+      <p id="remote-context"></p>
+      <div class="remote-fields" id="remote-create-fields">
+        <label for="remote-name">GitHub 仓库名称</label>
+        <input id="remote-name" maxlength="100" autocomplete="off">
+        <label class="private-toggle"><input id="remote-private" type="checkbox" checked> 私有仓库</label>
+      </div>
+      <div class="remote-fields" id="remote-connect-fields" hidden>
+        <label for="remote-url">远程仓库 HTTPS 地址</label>
+        <input id="remote-url" type="url" maxlength="2000" placeholder="https://github.com/账号/仓库.git" autocomplete="off">
+      </div>
+      <div class="remote-fields" id="remote-auth-fields">
+        <div class="remote-fields" id="remote-username-field" hidden>
+          <label for="remote-username">远程用户名（选填）</label>
+          <input id="remote-username" maxlength="200" autocomplete="off">
+        </div>
+        <label for="remote-token" id="token-label">GitHub 访问令牌（PAT）</label>
+        <input id="remote-token" type="password" maxlength="2048" autocomplete="off" spellcheck="false">
+        <p id="remote-auth-hint">令牌仅用于这次创建和推送。</p>
+      </div>
+      <p class="dialog-error" id="remote-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="secondary" id="remote-cancel">取消</button>
+        <button type="submit" class="primary" id="remote-submit">创建并推送</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="repo-dialog" aria-labelledby="dialog-title">
+    <form id="repo-form">
+      <h2 id="dialog-title">打开本地仓库</h2>
+      <div class="directory-picker" aria-label="浏览仓库目录">
+        <div class="directory-toolbar">
+          <button class="secondary" id="directory-roots" type="button">根目录</button>
+          <button class="secondary" id="directory-parent" type="button" disabled>上一级</button>
+          <span id="directory-path" class="directory-path" tabindex="-1">目录</span>
+        </div>
+        <p id="directory-status" class="directory-status" role="status" hidden></p>
+        <ul id="directory-entries" class="directory-entries" aria-label="目录列表"></ul>
+      </div>
+      <label for="repo-path">仓库路径</label>
+      <input id="repo-path" required autocomplete="off" placeholder="也可以输入仓库绝对路径">
+      <p class="dialog-error" id="dialog-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="secondary" id="cancel-open">取消</button>
+        <button type="submit" class="primary" id="confirm-open">打开仓库</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

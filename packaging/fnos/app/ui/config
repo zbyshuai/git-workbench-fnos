@@ -1,0 +1,14 @@
+{
+  ".url": {
+    "gitworkbench.Application": {
+      "title": "Git Workbench",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "gatewayPrefix": "/app/gitworkbench",
+      "gatewaySocket": "app.sock",
+      "url": "/app/gitworkbench",
+      "allUsers": false,
+      "control": { "accessPerm": "readonly" }
+    }
+  }
+}
